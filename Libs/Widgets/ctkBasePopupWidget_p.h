@@ -28,7 +28,7 @@ class QPropertyAnimation;
 
 // CTK includes
 #include "ctkBasePopupWidget.h"
-#define PopupWindowType Qt::ToolTip
+#define PopupWindowType Qt::Tool
 
 // -------------------------------------------------------------------------
 /// \ingroup Widgets
