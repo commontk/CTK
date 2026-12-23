@@ -91,7 +91,7 @@ if(NOT DEFINED PYTHONQT_INSTALL_DIR)
 
   ctkFunctionExtractOptimizedLibrary(PYTHON_LIBRARIES PYTHON_LIBRARY)
 
-  set(revision_tag 44396424143136403cbd5ec9bbf97c19a256c4bb) # patched-v4.2.0-2026-09-14-d14659672
+  set(revision_tag b01c6fccc4c67f9dc25065647a244722741ace3f) # patched-v4.2.0-2026-09-14-d14659672
   if(${proj}_REVISION_TAG)
     set(revision_tag ${${proj}_REVISION_TAG})
   endif()
