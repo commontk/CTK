@@ -18,6 +18,21 @@ if(NOT Python3_FOUND)
   endif()
 endif()
 
+# Prefer the CMake config file installed by PythonQt (for example by Linux
+# distributions), unless PYTHONQT_INSTALL_DIR points to a specific build.
+if(NOT EXISTS "${PYTHONQT_INSTALL_DIR}")
+  find_package(PythonQt CONFIG QUIET)
+  if(PythonQt_FOUND AND TARGET PythonQt::PythonQt)
+    set(PYTHONQT_FOUND 1)
+    set(PYTHONQT_LIBRARIES PythonQt::PythonQt)
+    if(TARGET PythonQt::PythonQt_QtAll)
+      list(APPEND PYTHONQT_LIBRARIES PythonQt::PythonQt_QtAll)
+    endif()
+    get_target_property(PYTHONQT_INCLUDE_DIR PythonQt::PythonQt INTERFACE_INCLUDE_DIRECTORIES)
+    return()
+  endif()
+endif()
+
 if(NOT EXISTS "${PYTHONQT_INSTALL_DIR}")
   find_path(PYTHONQT_INSTALL_DIR include/PythonQt/PythonQt.h DOC "Directory where PythonQt was installed.")
 endif()
