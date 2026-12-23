@@ -294,6 +294,8 @@ foreach(file
   Libs/ctkExport.h.in
   CMake/ctkLinkerAsNeededFlagCheck.cmake
   CMake/ctk_compile_python_scripts.cmake.in
+  CMake/ctkMacroWrapPythonQtModuleInit.cpp.in
+  CMake/ctkWrapPythonQt.py
   )
   install(FILES ${file} DESTINATION ${CTK_INSTALL_CMAKE_DIR} COMPONENT Development)
 endforeach()
@@ -310,6 +312,12 @@ install(FILES
   DESTINATION ${CTK_INSTALL_CMAKE_DIR}/ctkLinkerAsNeededFlagCheck
   COMPONENT Development
   )
+
+# Find module used by ctkMacroWrapPythonQt. CTKConfig.cmake adds
+# CTK_INSTALL_CMAKE_DIR to CMAKE_MODULE_PATH, so that find_package(PythonQt)
+# also works in projects using an installed CTK.
+install(FILES Utilities/CMake/FindPythonQt.cmake
+  DESTINATION ${CTK_INSTALL_CMAKE_DIR} COMPONENT Development)
 
 #-----------------------------------------------------------------------------
 # Testing

@@ -178,6 +178,11 @@ if(CTK_WRAP_PYTHONQT_LIGHT)
     )
 endif()
 
+# Install the headers in service/, which the installed headers include
+install(DIRECTORY service/
+  DESTINATION ${CTK_INSTALL_INCLUDE_DIR}/service COMPONENT Development
+  FILES_MATCHING PATTERN "*.h")
+
 # Testing
 if(BUILD_TESTING)
   add_subdirectory(Testing)

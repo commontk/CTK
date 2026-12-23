@@ -108,6 +108,51 @@ export(TARGETS ${CTK_TARGETS_TO_EXPORT} FILE ${CTK_SUPERBUILD_BINARY_DIR}/CTKExp
 install(EXPORT CTKExports DESTINATION ${CTK_INSTALL_CMAKE_DIR})
 
 #-----------------------------------------------------------------------------
+# Dependencies of the exported targets when CTK is configured without its
+# superbuild (CTK_SUPERBUILD=OFF), for example by Linux distributions.
+# With the superbuild, they are looked up from CTK_EP_LABEL_FIND_PACKAGE below.
+set(CTK_FIND_DEPENDENCIES_CONFIG)
+if(NOT CTK_EP_LABEL_FIND_PACKAGE)
+  # Qt and VTK components in the link interface of the exported targets
+  set(_qt_components)
+  set(_vtk_components)
+  foreach(_target ${CTK_TARGETS_TO_EXPORT})
+    get_target_property(_libs ${_target} INTERFACE_LINK_LIBRARIES)
+    foreach(_lib IN LISTS _libs)
+      if(_lib MATCHES "^Qt${CTK_QT_VERSION}::(.+)$")
+        list(APPEND _qt_components ${CMAKE_MATCH_1})
+      elseif(_lib MATCHES "^VTK::(.+)$")
+        list(APPEND _vtk_components ${CMAKE_MATCH_1})
+      endif()
+    endforeach()
+  endforeach()
+  foreach(_var _qt_components _vtk_components)
+    if(${_var})
+      list(REMOVE_DUPLICATES ${_var})
+      list(SORT ${_var})
+      string(REPLACE ";" " " ${_var} "${${_var}}")
+    endif()
+  endforeach()
+
+  if(_qt_components)
+    string(APPEND CTK_FIND_DEPENDENCIES_CONFIG
+      "\nfind_dependency(Qt${CTK_QT_VERSION} COMPONENTS ${_qt_components})")
+  endif()
+  # Packages found through <package>_DIR, unless the project already found them
+  foreach(_dep ${CTK_DEPENDENCIES})
+    if(NOT ${_dep}_DIR)
+      continue()
+    endif()
+    set(_args)
+    if(_dep STREQUAL "VTK" AND _vtk_components)
+      set(_args " COMPONENTS ${_vtk_components}")
+    endif()
+    string(APPEND CTK_FIND_DEPENDENCIES_CONFIG
+      "\nif(NOT ${_dep}_FOUND)\n  find_dependency(${_dep}${_args})\nendif()")
+  endforeach()
+endif()
+
+#-----------------------------------------------------------------------------
 # Configure 'CTKConfig.cmake' for a build tree
 
 # CTK external projects variables
@@ -123,6 +168,7 @@ foreach(varname ${CTK_EP_LABEL_FIND_PACKAGE})
    "${CTK_SUPERBUILD_EP_VARS_CONFIG}
 find_dependency(${package_name})")
 endforeach()
+set(CTK_SUPERBUILD_EP_VARS_CONFIG "${CTK_SUPERBUILD_EP_VARS_CONFIG}${CTK_FIND_DEPENDENCIES_CONFIG}")
 
 set(CTK_CONFIG_DIR_CONFIG ${CTK_SUPERBUILD_BINARY_DIR})
 set(CTK_CMAKE_DIR_CONFIG ${CTK_CMAKE_DIR})
@@ -198,6 +244,7 @@ foreach(varname ${CTK_EP_LABEL_FIND_PACKAGE})
    "${CTK_SUPERBUILD_EP_VARS_CONFIG}
 find_dependency(${package_name})")
 endforeach()
+set(CTK_SUPERBUILD_EP_VARS_CONFIG "${CTK_SUPERBUILD_EP_VARS_CONFIG}${CTK_FIND_DEPENDENCIES_CONFIG}")
 
 set(CTK_CONFIG_DIR_CONFIG ${CTK_INSTALL_CMAKE_DIR})
 set(CTK_CMAKE_DIR_CONFIG ${CTK_INSTALL_CMAKE_DIR})
