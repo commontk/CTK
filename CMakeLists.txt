@@ -965,17 +965,52 @@ endif()
 
 # Check if dependencies are satisfied
 if(CTK_LIB_Scripting/Python/Core)
-  if(NOT PYTHONINTERP_FOUND)
-    find_package(PythonInterp)
-    if(NOT PYTHONINTERP_FOUND)
-      message(FATAL_ERROR "PYTHON_EXECUTABLE variable should be set to build CTK_LIB_Scripting/Python")
+  # Downstream projects such as 3D Slicer may provide the legacy PYTHON_* variables
+  foreach(varname IN ITEMS EXECUTABLE INCLUDE_DIR LIBRARY)
+    if(PYTHON_${varname} AND NOT Python3_${varname})
+      set(Python3_${varname} "${PYTHON_${varname}}")
+    endif()
+  endforeach()
+  if(NOT Python3_Interpreter_FOUND OR NOT Python3_Development_FOUND)
+    find_package(Python3 COMPONENTS Interpreter Development)
+    if(NOT Python3_Interpreter_FOUND OR NOT Python3_Development_FOUND)
+      message(FATAL_ERROR "Python3_EXECUTABLE, Python3_INCLUDE_DIR and Python3_LIBRARY should be set, for the same version of Python, to build CTK_LIB_Scripting/Python.
+They can also come from PYTHON_EXECUTABLE, PYTHON_INCLUDE_DIR and PYTHON_LIBRARY, including old values in CMakeCache.txt:
+  Python3_EXECUTABLE [${Python3_EXECUTABLE}]
+  Python3_INCLUDE_DIR [${Python3_INCLUDE_DIR}]
+  Python3_LIBRARY [${Python3_LIBRARY}]")
     endif()
   endif()
-  if(NOT PYTHONLIBS_FOUND)
-    find_package(PythonLibs)
-    if(NOT PYTHONLIBS_FOUND)
-      message(FATAL_ERROR "PYTHON_LIBRARIES and PYTHON_INCLUDE_DIRS should be set to build CTK_LIB_Scripting/Python")
-    endif()
+  # FindPythonQt, the Python wrapping macros and downstream projects consume the legacy variable names
+  if(NOT PYTHON_EXECUTABLE)
+    set(PYTHON_EXECUTABLE ${Python3_EXECUTABLE})
+  endif()
+  if(NOT PYTHON_INCLUDE_DIR)
+    set(PYTHON_INCLUDE_DIR ${Python3_INCLUDE_DIRS})
+  endif()
+  if(NOT PYTHON_LIBRARY)
+    ctkFunctionExtractOptimizedLibrary(Python3_LIBRARIES PYTHON_LIBRARY)
+  endif()
+  # Both sets of variables are passed on, so their interpreters and headers must be of the same version
+  set(expected_version "${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}")
+  set(executable_version "${expected_version}")
+  if(NOT PYTHON_EXECUTABLE STREQUAL Python3_EXECUTABLE)
+    execute_process(
+      COMMAND "${PYTHON_EXECUTABLE}" -c "import sys; print('%d.%d' % sys.version_info[:2])"
+      OUTPUT_VARIABLE executable_version
+      OUTPUT_STRIP_TRAILING_WHITESPACE
+      )
+  endif()
+  set(include_version "${expected_version}")
+  if(EXISTS "${PYTHON_INCLUDE_DIR}/patchlevel.h")
+    file(STRINGS "${PYTHON_INCLUDE_DIR}/patchlevel.h" include_version REGEX "^#define[ \t]+PY_VERSION[ \t]")
+    string(REGEX REPLACE "^[^\"]*\"([0-9]+\\.[0-9]+).*$" "\\1" include_version "${include_version}")
+  endif()
+  if(NOT executable_version STREQUAL expected_version OR NOT include_version STREQUAL expected_version)
+    message(FATAL_ERROR "The PYTHON_* and Python3_* variables select different versions of Python. Unset one set of them, also in CMakeCache.txt:
+  Python3_EXECUTABLE [${Python3_EXECUTABLE}] version [${expected_version}]
+  PYTHON_EXECUTABLE [${PYTHON_EXECUTABLE}] version [${executable_version}]
+  PYTHON_INCLUDE_DIR [${PYTHON_INCLUDE_DIR}] version [${include_version}]")
   endif()
 endif()
 
